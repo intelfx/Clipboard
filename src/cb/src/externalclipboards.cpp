@@ -406,6 +406,8 @@ void setupGUIClipboardDaemon() {
     }
 #endif
 
+    path = Clipboard(std::string(constants.default_clipboard_name));
+
     while (fs::exists(path)) {
         path.getLock();
         path = Clipboard(std::string(constants.default_clipboard_name));
