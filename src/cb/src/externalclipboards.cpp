@@ -240,6 +240,7 @@ void syncWithRemoteClipboard(bool force) {
 static void importGUIClipboard(const ClipboardContent& content) {
     using enum ClipboardContentType;
     if (content.type() == Text) {
+        if (content.text().empty()) return;
         convertFromGUIClipboard(content.text());
         copying.mime = !content.mime().empty() ? content.mime() : inferMIMEType(content.text()).value_or("text/plain");
     } else if (content.type() == Paths) {
