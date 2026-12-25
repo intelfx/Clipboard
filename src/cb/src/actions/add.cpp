@@ -50,8 +50,8 @@ void addData() {
             pipeIn();
         else if (io_type == IOType::Text)
             for (size_t i = 0; i < copying.items.size(); i++) {
-                successes.bytes += writeToFile(path.data.raw, copying.items.at(i).string());
-                if (i != copying.items.size() - 1) successes.bytes += writeToFile(path.data.raw, " ");
+                successes.bytes += writeToFile(path.data.raw, copying.items.at(i).string(), true);
+                if (i != copying.items.size() - 1) successes.bytes += writeToFile(path.data.raw, " ", true);
             }
     }
 }
