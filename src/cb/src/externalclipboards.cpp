@@ -383,6 +383,7 @@ void setupGUIClipboardDaemon() {
             path = Clipboard(std::string(constants.default_clipboard_name));
             try {
                 importGUIClipboard(content);
+                path.trimHistoryEntries();
             } catch (const std::exception& e) {
                 debugStream << "Error importing the GUI clipboard: " << e.what() << std::endl;
             }
@@ -400,6 +401,7 @@ void setupGUIClipboardDaemon() {
         path = Clipboard(std::string(constants.default_clipboard_name));
         try {
             syncWithGUIClipboard(true);
+            path.trimHistoryEntries();
         } catch (const std::exception& e) {
             debugStream << "Error importing the GUI clipboard: " << e.what() << std::endl;
         }
