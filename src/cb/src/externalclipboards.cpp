@@ -15,6 +15,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 #include "clipboard.hpp"
 #include <climits>
+#include <clipboard/fork.hpp>
 #include <clipboard/utils.hpp>
 #include <fstream>
 #include <openssl/sha.h>
@@ -350,15 +351,6 @@ void setupGUIClipboardDaemon() {
         perror("fork");
         exit(EXIT_FAILURE);
     }
-    if (setsid() < 0) {
-        perror("setsid");
-        exit(EXIT_FAILURE);
-    }
-    if (chdir("/") < 0) {
-        perror("chdir");
-        exit(EXIT_FAILURE);
-    }
-
 #if defined(__linux__)
     auto daemonLockPath = Clipboard(std::string(constants.default_clipboard_name)).metadata / ".gui-sync.lock";
     auto daemonLock = open(daemonLockPath.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
@@ -373,18 +365,7 @@ void setupGUIClipboardDaemon() {
     }
 #endif
 
-    auto nullFd = open("/dev/null", O_RDWR);
-    if (nullFd == -1) {
-        perror("open /dev/null");
-        _exit(EXIT_FAILURE);
-    }
-    for (auto fd : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) {
-        if (dup2(nullFd, fd) == -1) {
-            perror("redirect GUI clipboard daemon");
-            _exit(EXIT_FAILURE);
-        }
-    }
-    if (nullFd > STDERR_FILENO) close(nullFd);
+    detachProcess();
 
 #elif defined(_WIN32) | defined(_WIN64)
 
@@ -402,7 +383,7 @@ void setupGUIClipboardDaemon() {
             importGUIClipboard(content);
             return true;
         });
-        exit(success ? EXIT_SUCCESS : EXIT_FAILURE);
+        _exit(success ? EXIT_SUCCESS : EXIT_FAILURE); // the exit handlers belong to the original process
     }
 #endif
 
@@ -418,5 +399,5 @@ void setupGUIClipboardDaemon() {
         path = Clipboard(std::string(constants.default_clipboard_name));
     }
 
-    exit(EXIT_SUCCESS);
+    _exit(EXIT_SUCCESS);
 }
