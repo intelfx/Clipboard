@@ -309,6 +309,9 @@ ClipboardContent readClipboard(const std::string& requestedMime) {
     return readOffer(connection, offer, requestedMime);
 }
 
+/** Offered by password managers to exclude a selection from clipboard history. */
+static constexpr auto sensitiveHint = "x-kde-passwordManagerHint";
+
 void watchClipboard(const WatchGuiContext& context) {
     RegistryConnection connection;
     if (!supported(connection.globals())) throw WlException("Wayland data-control is unavailable for clipboard monitoring");
@@ -322,6 +325,7 @@ void watchClipboard(const WatchGuiContext& context) {
             state.receivedSelection = false;
             // Transfers dispatch events too, so retain the offer if a new selection replaces it.
             auto offer = state.selection;
+            if (offer && offer->mimeTypes.contains(sensitiveHint)) continue;
             auto content = readOffer(connection, offer, context.requested_mime);
             auto isCurrent = [&] {
                 connection.display().roundtrip();
