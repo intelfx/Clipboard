@@ -170,13 +170,19 @@ bool Clipboard::isUnused() {
 
 void Clipboard::getLock() {
     if (isLocked()) {
-        auto pid = std::stoi(fileContents(metadata.lock).value());
+        int pid = 0;
+        for (int attempt = 0; attempt < 10 && pid <= 0; attempt++) { // the owner may not have written its PID yet
+            if (attempt > 0) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            auto contents = fileContents(metadata.lock);
+            if (!contents) break;
+            std::from_chars(contents->data(), contents->data() + contents->size(), pid);
+        }
 #if defined(UNIX_OR_UNIX_LIKE)
-        if (getpgrp() == getpgid(pid)) return; // if we're in the same process group, we're probably in a self-referencing pipe like cb | cb
+        if (pid > 0 && getpgrp() == getpgid(pid)) return; // if we're in the same process group, we're probably in a self-referencing pipe like cb | cb
 #elif defined(_WIN32) || defined(_WIN64)
         if (GetCurrentProcessId() == pid) return;
 #endif
-        while (true) {
+        while (pid > 0) {
 #if defined(_WIN32) || defined(_WIN64)
             if (WaitForSingleObject(OpenProcess(SYNCHRONIZE, FALSE, pid), 0) == WAIT_OBJECT_0) break;
 #elif defined(UNIX_OR_UNIX_LIKE)
