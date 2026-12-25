@@ -47,7 +47,7 @@ void status() {
     fprintf(stderr, "%s", check_clipboard_status_message().data());
     fprintf(stderr, "%s", formatColors(" [noinverse]━").data());
     int columns = available.columns - (columnLength(check_clipboard_status_message) + 7);
-    fprintf(stderr, "%s%s", repeatString("━", columns).data(), formatColors("┓[blank]\n").data());
+    fprintf(stderr, "%s%s", repeatString("━", std::max(columns, 0)).data(), formatColors("┓[blank]\n").data());
 
     for (auto& clipboard : clipboards_with_contents) {
         clipboard.getLock();
@@ -96,7 +96,7 @@ void status() {
     fprintf(stderr, "%s", formatColors("[info]┗━━▌").data());
     Message status_legend_message = "[help]Text, \033[1mFiles\033[22m, \033[4mDirectories\033[24m, \033[7m\033[1m Data \033[22m\033[27m[info]";
     int cols = available.columns - (columnLength(status_legend_message) + 6);
-    std::string bar2 = "▐" + repeatString("━", cols);
+    std::string bar2 = "▐" + repeatString("━", std::max(cols, 0));
     fprintf(stderr, "%s", (status_legend_message() + bar2).data());
     fprintf(stderr, "%s", formatColors("┛[blank]\n").data());
 }

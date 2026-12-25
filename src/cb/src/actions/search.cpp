@@ -66,7 +66,7 @@ void displaySearchResults(const std::vector<Result>& results) {
     fprintf(stderr, "%s", formatColors("[info]┗━━▌").data());
     Message search_legend_message = "[bold]Clipboard[nobold]│ [bold]Entry[nobold]│[help] Result[info]";
     int cols = available.columns - (columnLength(search_legend_message) + 6);
-    std::string bar2 = "▐" + repeatString("━", cols);
+    std::string bar2 = "▐" + repeatString("━", std::max(cols, 0));
     fprintf(stderr, "%s", (search_legend_message() + bar2).data());
     fprintf(stderr, "%s", formatColors("┛[blank]\n").data());
 }
