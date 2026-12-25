@@ -645,10 +645,10 @@ X11Property::X11Property(const X11Atom& name, const X11Atom& type, const X11Prop
         , m_size8(data.size() * sizeof(char_t)) {
     if (owned) {
         auto data8 = std::make_unique<X11PropertyFormat::format8_t[]>(m_size8);
-        std::memcpy(data8.get(), &data[0], m_size8);
+        if (m_size8 > 0) std::memcpy(data8.get(), ranges::data(data), m_size8);
         m_data8.emplace<std::unique_ptr<X11PropertyFormat::format8_t[]>>(std::move(data8));
     } else {
-        m_data8.emplace<const X11PropertyFormat::format8_t*>(reinterpret_cast<const X11PropertyFormat::format8_t*>(&data[0]));
+        m_data8.emplace<const X11PropertyFormat::format8_t*>(reinterpret_cast<const X11PropertyFormat::format8_t*>(ranges::data(data)));
     }
 }
 
