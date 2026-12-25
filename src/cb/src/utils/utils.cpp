@@ -119,12 +119,16 @@ std::vector<std::string> regexSplit(const std::string& content, const std::regex
 std::string pipedInContent(bool count) {
     std::string content;
 #if !defined(_WIN32) && !defined(_WIN64)
-    int len = -1;
+    ssize_t len = -1;
     int stdinFd = fileno(stdin);
     constexpr int bufferSize = 65536;
     std::array<char, bufferSize> buffer;
     while (len != 0) {
         len = read(stdinFd, buffer.data(), bufferSize);
+        if (len < 0) {
+            if (errno == EINTR) continue;
+            throw std::runtime_error(std::string("Couldn't read from standard input: ") + std::strerror(errno));
+        }
         content.append(buffer.data(), len);
         if (count) successes.bytes += len;
     }
