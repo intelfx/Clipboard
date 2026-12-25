@@ -108,7 +108,7 @@ void statusJSON() {
 
     for (const auto& clipboard : clipboards_with_contents) {
 
-        printf("    \"%s\": ", clipboard.name().data());
+        printf("    \"%s\": ", JSONescape(clipboard.name()).data());
 
         if (clipboard.holdsRawDataInCurrentEntry()) {
             std::string content(fileContents(clipboard.data.raw).value());
@@ -116,7 +116,7 @@ void statusJSON() {
                 printf("{\n");
                 printf("        \"dataType\": \"%s\",\n", type.value().data());
                 printf("        \"dataSize\": %zu,\n", content.length());
-                printf("        \"path\": \"%s\"\n", clipboard.data.raw.string().data());
+                printf("        \"path\": \"%s\"\n", JSONescape(clipboard.data.raw.string()).data());
                 printf("    }");
             } else {
                 printf("\"%s\"", JSONescape(content).data());
@@ -127,8 +127,8 @@ void statusJSON() {
                 if (!first) printf(", ");
                 printf("\n");
                 printf("        {\n");
-                printf("            \"filename\": \"%s\",\n", entry.path().filename().string().data());
-                printf("            \"path\": \"%s\",\n", entry.path().string().data());
+                printf("            \"filename\": \"%s\",\n", JSONescape(entry.path().filename().string()).data());
+                printf("            \"path\": \"%s\",\n", JSONescape(entry.path().string()).data());
                 printf("            \"isDirectory\": %s\n", entry.is_directory() ? "true" : "false");
                 printf("        }");
                 first = false;

@@ -75,7 +75,7 @@ void displaySearchJSON(const std::vector<Result>& results) {
     printf("[\n");
     for (size_t i = results.size(); i-- > 0;) {
         printf("    {\n");
-        printf("        \"clipboard\": \"%s\",\n", results.at(i).clipboard.data());
+        printf("        \"clipboard\": \"%s\",\n", JSONescape(results.at(i).clipboard).data());
         printf("        \"entry\": %lu,\n", results.at(i).entry);
         printf("        \"preview\": \"%s\",\n", JSONescape(results.at(i).preview).data());
         printf("        \"score\": %lu\n", results.at(i).score);

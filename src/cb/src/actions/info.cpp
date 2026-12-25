@@ -182,7 +182,7 @@ void info() {
 void infoJSON() {
     printf("{\n");
 
-    printf("    \"name\": \"%s\",\n", clipboard_name.data());
+    printf("    \"name\": \"%s\",\n", JSONescape(clipboard_name).data());
 
 #if defined(UNIX_OR_UNIX_LIKE)
     struct stat info;
