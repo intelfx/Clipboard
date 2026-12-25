@@ -204,7 +204,7 @@ FdBuffer::int_type FdBuffer::underflow() {
     if (count == 0) {
         return traits_type::eof();
     }
-    return m_readBuf[0];
+    return traits_type::to_int_type(m_readBuf[0]);
 }
 
 std::streamsize FdBuffer::xsgetn(char_type* output, std::streamsize count) {
