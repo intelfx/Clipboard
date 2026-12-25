@@ -60,14 +60,23 @@ public:
 };
 
 #if defined(HAVE_FORK)
+namespace ForkHandshake {
+void open();
+void enterParent();
+void enterChild();
+} // namespace ForkHandshake
+
 template <std::invocable func_t>
 void Forker::fork(func_t func) const {
-    signal(SIGUSR1, SIG_IGN);
-    signal(SIGUSR2, SIG_IGN);
     bool noFork = envVarIsTrue("CLIPBOARD_NO_FORK");
-    if (!noFork && ::fork() != 0) {
-        debugStream << "Successfully forked process" << std::endl;
-        return;
+    if (!noFork) {
+        ForkHandshake::open();
+        if (::fork() != 0) {
+            ForkHandshake::enterParent();
+            debugStream << "Successfully forked process" << std::endl;
+            return;
+        }
+        ForkHandshake::enterChild();
     }
 
     debugStream << "We are the forked process, hijacking operation" << std::endl;
@@ -86,10 +95,8 @@ void Forker::fork(func_t func) const {
         func();
     } catch (const std::exception& e) {
         debugStream << "Error during fork operation: " << e.what() << std::endl;
-        kill(getppid(), SIGUSR2);
     } catch (...) {
         debugStream << "Unknown error during fork operation" << std::endl;
-        kill(getppid(), SIGUSR2);
     }
 
     // Always exit no matter what happens, to prevent the forked daemon
@@ -98,6 +105,10 @@ void Forker::fork(func_t func) const {
     std::_Exit(EXIT_SUCCESS);
 }
 
+/** Called in the forked process to tell the original process that the operation succeeded. */
+void sendSuccessSignal();
+
+/** Returns true after sendSuccessSignal(), or false if the forked process exits without calling it. */
 bool waitForSuccessSignal();
 #else
 template <std::invocable func_t>

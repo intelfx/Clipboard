@@ -20,12 +20,12 @@
 #include "objects/display.hpp"
 
 #include "clipboard/x11wl/mime.hpp"
+#include <clipboard/fork.hpp>
 #include <ext-data-control-v1.hpp>
 #include <wayland-client.h>
 #include <wlr-data-control-unstable-v1.hpp>
 
 #include <algorithm>
-#include <csignal>
 #include <cstring>
 #include <exception>
 #include <istream>
@@ -404,7 +404,7 @@ bool serveClipboard(const ClipboardContent& clipboard) {
     if (sourceState.error) std::rethrow_exception(sourceState.error);
     if (deviceState.finished || sourceState.cancelled) throw WlException("Wayland data-control selection was rejected");
 
-    kill(getppid(), SIGUSR1);
+    sendSuccessSignal();
 
     while (!sourceState.cancelled && !deviceState.finished) {
         connection.display().dispatch();

@@ -77,7 +77,7 @@ public:
             m_dataDevice.setSelection(m_dataSource, serial);
         }
 
-        kill(getppid(), SIGUSR1);
+        sendSuccessSignal();
 
         // while (!m_dataSource.isCancelled())
         m_display.dispatch();

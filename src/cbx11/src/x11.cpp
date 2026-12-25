@@ -1232,7 +1232,7 @@ bool X11SelectionDaemon::handleRegularSelectionRequest(const X11SelectionRequest
 void X11SelectionDaemon::run() {
     debugStream << "Starting persistent paste daemon" << std::endl;
 
-    kill(getppid(), SIGUSR1);
+    sendSuccessSignal();
 
     while (true) {
         auto event = nextEvent();

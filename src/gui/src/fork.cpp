@@ -15,6 +15,9 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 #include <clipboard/fork.hpp>
 
+#include <cerrno>
+#include <utility>
+
 void Forker::atFork(Forker::callback_t&& callback) {
     m_forkCallbacks.emplace_back(std::move(callback));
 }
@@ -24,14 +27,41 @@ void Forker::atNonFork(Forker::callback_t&& callback) {
 }
 
 #if defined(HAVE_FORK)
+static int handshakeRead = -1;
+static int handshakeWrite = -1;
+
+static void closeHandshake(int& fd) {
+    if (fd != -1) close(std::exchange(fd, -1));
+}
+
+void ForkHandshake::open() {
+    int fds[2];
+    if (pipe(fds) == -1) throw SimpleException("Error creating pipe");
+    handshakeRead = fds[0];
+    handshakeWrite = fds[1];
+}
+
+void ForkHandshake::enterParent() {
+    closeHandshake(handshakeWrite);
+}
+
+void ForkHandshake::enterChild() {
+    closeHandshake(handshakeRead);
+}
+
+void sendSuccessSignal() {
+    if (handshakeWrite == -1) return;
+    [[maybe_unused]] auto result = write(handshakeWrite, "", 1);
+    closeHandshake(handshakeWrite);
+}
+
 bool waitForSuccessSignal() {
-    sigset_t sigset;
-    sigemptyset(&sigset);
-    sigaddset(&sigset, SIGUSR1);
-    sigaddset(&sigset, SIGUSR2);
-    sigprocmask(SIG_BLOCK, &sigset, nullptr);
-    int sig;
-    sigwait(&sigset, &sig);
-    return sig == SIGUSR1;
+    char byte;
+    ssize_t result;
+    do
+        result = read(handshakeRead, &byte, 1);
+    while (result == -1 && errno == EINTR);
+    closeHandshake(handshakeRead);
+    return result == 1;
 }
 #endif
