@@ -51,7 +51,7 @@ ClipboardContent getRemoteClipboard() {
 #endif
 
         std::array<char, 65536> buffer;
-        size_t n = 0;
+        ptrdiff_t n = 0;
         while ((n = read(STDIN_FILENO, buffer.data(), buffer.size())) > 8)
             response += std::string(buffer.data(), n);
     };
@@ -70,9 +70,10 @@ ClipboardContent getRemoteClipboard() {
 
     // remove terminal control characters
     response = response.substr(response.find_last_of(';') + 1);
+    if (response.size() < 2) return {};
     response = response.substr(0, response.size() - 2); // remove the \007 character and something before it
 
-    if (response.empty()) return {};
+    if (response.empty() || response.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=") != std::string::npos) return {};
 
     // std::cerr << "response character 2 ID: " << static_cast<int>(response.at(1)) << std::endl;
     // std::cerr << "response: " << response << std::endl;
@@ -83,7 +84,7 @@ ClipboardContent getRemoteClipboard() {
         constexpr std::string_view convertToChar("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/");
         std::string output;
         output.reserve(content.size() * 3 / 4);
-        for (size_t i = 0; i < content.size(); i += 4) {
+        for (size_t i = 0; i + 1 < content.size(); i += 4) {
             auto first = content.at(i);
             auto second = content.at(i + 1);
             auto byte = static_cast<char>((convertToChar.find(first) << 2) | (convertToChar.find(second) >> 4));
