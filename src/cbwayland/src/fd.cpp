@@ -76,7 +76,8 @@ PipeFd::PipeFd(PipeFd&& other) noexcept {
 }
 
 PipeFd& PipeFd::operator=(PipeFd&& other) noexcept {
-    PipeFd::~PipeFd();
+    closeRead();
+    closeWrite();
     std::swap(m_readFd, other.m_readFd);
     std::swap(m_writeFd, other.m_writeFd);
     return *this;
