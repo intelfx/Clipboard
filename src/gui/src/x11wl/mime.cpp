@@ -17,6 +17,7 @@
 
 #include <clipboard/logging.hpp>
 #include <clipboard/utils.hpp>
+#include <iterator>
 
 using namespace std::literals;
 
@@ -151,9 +152,7 @@ ClipboardContent MimeType::decodePaths(std::istream& stream) const {
 }
 
 ClipboardContent MimeType::decodeText(std::istream& stream) const {
-    std::ostringstream strStream;
-    strStream << stream.rdbuf();
-    auto str = std::move(strStream).str();
+    std::string str {std::istreambuf_iterator<char>(stream), {}}; // unlike operator<<, does not swallow read errors
 
     debugStream << "Read " << str.size() << " characters from the system" << std::endl;
 

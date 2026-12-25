@@ -102,6 +102,7 @@ static ClipboardContent getWaylandClipboardInternal(const std::string& requested
 
     PipeFd pipe;
     FdStream stream {pipe};
+    stream.exceptions(std::ios::badbit);
     auto request = [&](const MimeType& type) -> std::istream& {
         offer->receive(type.name(), pipe.writeFd());
         display.roundtrip();

@@ -17,9 +17,11 @@
 #include "exception.hpp"
 
 #include <climits>
+#include <cerrno>
 #include <cstring>
 
 #include <limits.h>
+#include <poll.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
@@ -122,6 +124,16 @@ FdBuffer::FdBuffer(const PipeFd& fd) : FdBuffer {fd.readFd(), fd.writeFd()} {}
 std::size_t FdBuffer::safeRead(std::span<char> span) const {
     if (span.empty()) {
         throw WlException("Tried to read a nonpositive number of bytes");
+    }
+
+    constexpr int timeout = 5000;
+    pollfd pending {.fd = m_readFd, .events = POLLIN, .revents = 0};
+    int ready;
+    do
+        ready = poll(&pending, 1, timeout);
+    while (ready == -1 && errno == EINTR);
+    if (ready == 0) {
+        throw WlException("Timed out waiting for clipboard data");
     }
 
     auto result = read(m_readFd, span.data(), constrainSize(span.size()));

@@ -283,6 +283,7 @@ static ClipboardContent readOffer(RegistryConnection& connection, const std::sha
 
     PipeFd pipe;
     FdStream stream {pipe};
+    stream.exceptions(std::ios::badbit);
     auto request = [&](const MimeType& type) -> std::istream& {
         receive(*offer, type.name(), pipe.writeFd());
         connection.display().roundtrip();
