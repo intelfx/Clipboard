@@ -102,14 +102,14 @@ PipeFd::~PipeFd() noexcept {
     closeWrite();
 }
 
-FdStream::FdStream(FdBuffer&& buffer) : m_fdBuffer {std::make_unique<FdBuffer>(buffer)} {
+FdStream::FdStream(std::unique_ptr<FdBuffer> buffer) : m_fdBuffer {std::move(buffer)} {
     rdbuf(m_fdBuffer.get());
 }
 
-FdStream::FdStream(int fd) : FdStream(FdBuffer {fd}) {}
-FdStream::FdStream(int readFd, int writeFd) : FdStream(FdBuffer {readFd, writeFd}) {}
-FdStream::FdStream(const Fd& fd) : FdStream(FdBuffer {fd}) {}
-FdStream::FdStream(const PipeFd& fd) : FdStream(FdBuffer {fd}) {}
+FdStream::FdStream(int fd) : FdStream(std::make_unique<FdBuffer>(fd)) {}
+FdStream::FdStream(int readFd, int writeFd) : FdStream(std::make_unique<FdBuffer>(readFd, writeFd)) {}
+FdStream::FdStream(const Fd& fd) : FdStream(std::make_unique<FdBuffer>(fd)) {}
+FdStream::FdStream(const PipeFd& fd) : FdStream(std::make_unique<FdBuffer>(fd)) {}
 
 FdBuffer::FdBuffer(int readFd, int writeFd) : m_readFd {readFd}, m_writeFd {writeFd} {
 

@@ -93,6 +93,9 @@ class FdBuffer : public std::streambuf {
     [[nodiscard]] std::size_t constrainSize(std::size_t) const;
 
 public:
+    FdBuffer(const FdBuffer&) = delete; // the stream pointers refer to the buffers in this object
+    FdBuffer& operator=(const FdBuffer&) = delete;
+
     explicit FdBuffer(int fd);
     FdBuffer(int readFd, int writeFd);
     explicit FdBuffer(const Fd&);
@@ -115,7 +118,7 @@ class FdStream : public std::iostream {
     std::unique_ptr<FdBuffer> m_fdBuffer;
 
 public:
-    explicit FdStream(FdBuffer&&);
+    explicit FdStream(std::unique_ptr<FdBuffer>);
     explicit FdStream(int fd);
     FdStream(int readFd, int writeFd);
     explicit FdStream(const Fd&);
