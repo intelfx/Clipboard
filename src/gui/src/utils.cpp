@@ -62,7 +62,7 @@ std::string urlDecode(std::string_view value) {
     std::vector<char> result;
 
     for (std::size_t i = 0; i < value.size(); i++) {
-        if (value[i] != '%' || i >= value.size() - 2) {
+        if (value[i] != '%' || i + 2 >= value.size()) {
             result.push_back(value[i]);
             continue;
         }
