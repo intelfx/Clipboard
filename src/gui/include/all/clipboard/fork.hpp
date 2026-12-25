@@ -105,7 +105,10 @@ void Forker::fork(func_t func) const {
     std::_Exit(EXIT_SUCCESS);
 }
 
-/** Called in the forked process to tell the original process that the operation succeeded. */
+/** Detaches a background process from the terminal, session, and standard streams of its parent. */
+void detachProcess();
+
+/** Called in the forked process to detach it and tell the original process that the operation succeeded. */
 void sendSuccessSignal();
 
 /** Returns true after sendSuccessSignal(), or false if the forked process exits without calling it. */

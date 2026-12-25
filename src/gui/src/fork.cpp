@@ -16,7 +16,12 @@
 #include <clipboard/fork.hpp>
 
 #include <cerrno>
+#include <initializer_list>
 #include <utility>
+
+#if defined(HAVE_FORK)
+#include <fcntl.h>
+#endif
 
 void Forker::atFork(Forker::callback_t&& callback) {
     m_forkCallbacks.emplace_back(std::move(callback));
@@ -49,8 +54,21 @@ void ForkHandshake::enterChild() {
     closeHandshake(handshakeRead);
 }
 
+void detachProcess() {
+    setsid();
+    for (auto sig : {SIGINT, SIGTERM, SIGQUIT})
+        signal(sig, SIG_DFL);
+    [[maybe_unused]] auto result = chdir("/");
+    auto nullFd = open("/dev/null", O_RDWR);
+    if (nullFd == -1) return;
+    for (auto fd : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO})
+        dup2(nullFd, fd);
+    if (nullFd > STDERR_FILENO) close(nullFd);
+}
+
 void sendSuccessSignal() {
     if (handshakeWrite == -1) return;
+    detachProcess();
     [[maybe_unused]] auto result = write(handshakeWrite, "", 1);
     closeHandshake(handshakeWrite);
 }
