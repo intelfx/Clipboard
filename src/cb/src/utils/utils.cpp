@@ -548,8 +548,10 @@ void fixMissingItems() {
         for (auto& item : copying.items) {
             if (fs::exists(item)) continue;
             std::vector<std::string> candidates;
-            for (const auto& entry : fs::directory_iterator(item.parent_path().empty() ? fs::current_path() : item.parent_path()))
+            std::error_code ec;
+            for (const auto& entry : fs::directory_iterator(item.parent_path().empty() ? fs::current_path() : item.parent_path(), ec))
                 candidates.emplace_back(entry.path().filename().string());
+            if (candidates.empty()) continue;
             auto closestCandidate = *(std::min_element(candidates.begin(), candidates.end(), [&](const auto& a, const auto& b) {
                 return levenshteinDistance(a, item.filename().string()) < levenshteinDistance(b, item.filename().string());
             }));
