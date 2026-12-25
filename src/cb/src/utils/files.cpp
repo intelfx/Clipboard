@@ -65,5 +65,7 @@ std::vector<std::string> fileLines(const fs::path& path, bool includeEmptyLines)
 size_t writeToFile(const fs::path& path, const std::string& content, bool append) {
     std::ofstream file(path, append ? std::ios::app : std::ios::trunc | std::ios::binary);
     file << content;
+    file.close();
+    if (!file) throw std::runtime_error("Couldn't write to file " + path.string() + ": " + std::strerror(errno));
     return content.size();
 }
