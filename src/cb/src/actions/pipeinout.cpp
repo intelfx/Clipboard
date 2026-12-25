@@ -33,8 +33,14 @@ void pipeOut() {
     for (const auto& entry : fs::recursive_directory_iterator(path.data)) {
         std::string content(fileContents(entry.path()).value());
 #if !defined(_WIN32) && !defined(_WIN64)
-        int len = write(fileno(stdout), content.data(), content.size());
-        if (len < 0) throw std::runtime_error("write() failed");
+        for (size_t written = 0; written < content.size();) {
+            auto len = write(fileno(stdout), content.data() + written, content.size() - written);
+            if (len < 0) {
+                if (errno == EINTR) continue;
+                throw std::runtime_error("write() failed");
+            }
+            written += len;
+        }
 #elif defined(_WIN32) || defined(_WIN64)
         _setmode(_fileno(stdout), _O_BINARY);
         fwrite(content.data(), sizeof(char), content.size(), stdout);
