@@ -26,6 +26,8 @@
 #include <wlr-data-control-unstable-v1.hpp>
 
 #include <algorithm>
+#include <csignal>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <istream>
@@ -330,18 +332,24 @@ void watchClipboard(const WatchGuiContext& context) {
 struct SourceState {
     const ClipboardContent& clipboard;
     bool cancelled {};
-    std::exception_ptr error;
 
     void send(const char* mime, int rawFd) noexcept {
         Fd fd {rawFd};
+        // Use a separate process for each transfer, so that slow or failing readers don't affect the others.
+        auto pid = fork();
+        if (pid != 0) {
+            if (pid < 0) debugStream << "Unable to fork for a clipboard transfer" << std::endl;
+            return;
+        }
         try {
             FdStream stream {fd};
             stream.exceptions(std::ios::badbit | std::ios::failbit);
             if (!MimeType::encode(clipboard, mime, stream)) throw WlException("Unable to encode Wayland clipboard data as ", mime);
             stream.flush();
-        } catch (...) {
-            error = std::current_exception();
+        } catch (const std::exception& e) {
+            debugStream << "Error sending clipboard data: " << e.what() << std::endl;
         }
+        std::_Exit(EXIT_SUCCESS);
     }
 };
 
@@ -374,11 +382,12 @@ static constexpr zwlr_data_control_source_v1_listener wlrSourceListener {
 bool serveClipboard(const ClipboardContent& clipboard) {
     RegistryConnection connection;
     if (!supported(connection.globals())) return false;
+    signal(SIGCHLD, SIG_IGN); // reap transfer processes automatically
 
     DeviceState deviceState;
     deviceState.discardOffers = true;
     ControlDevice device {connection, deviceState};
-    SourceState sourceState {.clipboard = clipboard, .error = {}};
+    SourceState sourceState {.clipboard = clipboard};
     std::unique_ptr<ext_data_control_source_v1, decltype(&ext_data_control_source_v1_destroy)> extSource {nullptr, &ext_data_control_source_v1_destroy};
     std::unique_ptr<zwlr_data_control_source_v1, decltype(&zwlr_data_control_source_v1_destroy)> wlrSource {nullptr, &zwlr_data_control_source_v1_destroy};
 
@@ -401,14 +410,12 @@ bool serveClipboard(const ClipboardContent& clipboard) {
     }
 
     connection.display().roundtrip();
-    if (sourceState.error) std::rethrow_exception(sourceState.error);
     if (deviceState.finished || sourceState.cancelled) throw WlException("Wayland data-control selection was rejected");
 
     sendSuccessSignal();
 
     while (!sourceState.cancelled && !deviceState.finished) {
         connection.display().dispatch();
-        if (sourceState.error) std::rethrow_exception(sourceState.error);
     }
     return true;
 }
