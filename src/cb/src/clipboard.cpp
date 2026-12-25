@@ -219,7 +219,7 @@ fs::path Clipboard::entryPathFor(const unsigned long& entry) {
 }
 
 bool Clipboard::holdsData() {
-    for (const auto& entry : entryIndex)
+    for (size_t entry = 0; entry < entryIndex.size(); entry++)
         if (!fs::is_empty(entryPathFor(entry))) return true;
     return false;
 }
