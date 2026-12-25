@@ -48,7 +48,8 @@ void load() {
                 try {
                     loadItem();
                 } catch (const fs::filesystem_error& e) {
-                    if (!copying.use_safe_copy && e.code() == std::errc::cross_device_link) loadItem(true);
+                    if (copying.use_safe_copy) throw;
+                    loadItem(true);
                 }
             }
 
