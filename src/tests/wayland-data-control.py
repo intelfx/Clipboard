@@ -252,6 +252,16 @@ class Compositor:
         finally:
             os.close(read_fd)
 
+    def abort_receive(self, mime):
+        """Request a transfer, but close the read end without reading anything."""
+        client, source, _, _ = self.selection()
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        try:
+            self.send(client, source, 0, string(mime), write_fd)
+        finally:
+            os.close(write_fd)
+
     def close(self):
         self.stopping.set()
         self.thread.join()
@@ -320,6 +330,8 @@ class ClipboardDataControl(unittest.TestCase):
                     diagnostic = output.read().decode(errors="replace")
                     self.assertEqual(process.returncode, 0, diagnostic)
                     self.assertEqual(compositor.receive(mime), payload)
+                    compositor.abort_receive(mime)
+                    compositor.abort_receive("application/x-unsupported")
                     self.assertEqual(compositor.receive(mime), payload)
                     selected_client, source, _, selected_interface = compositor.selection()
                     preferred = "ext_data_control_manager_v1" if "ext_data_control_manager_v1" in protocols else protocols[0]
@@ -348,6 +360,45 @@ class ClipboardDataControl(unittest.TestCase):
 
     def test_ext_is_preferred_when_both_are_available(self):
         self.exercise(["zwlr_data_control_manager_v1", "ext_data_control_manager_v1"], b"short text", "text/plain;charset=utf-8")
+
+    def test_copy_releases_the_standard_streams(self):
+        with tempfile.TemporaryDirectory(prefix="cb-data-control-") as directory:
+            compositor = Compositor(directory, ["ext_data_control_manager_v1"])
+            try:
+                result = subprocess.run(
+                    [CB, "copy", "text"],
+                    env=self.environment(directory),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+                self.assertEqual(compositor.receive("text/plain"), b"text")
+            finally:
+                self.stop_children()
+                compositor.close()
+
+    def test_sensitive_selection_is_not_imported_in_the_background(self):
+        with tempfile.TemporaryDirectory(prefix="cb-data-control-") as directory:
+            sensitive = {"text/plain": b"password", "x-kde-passwordManagerHint": b"secret"}
+            compositor = Compositor(directory, ["ext_data_control_manager_v1"], sensitive)
+            data = Path(directory) / "Clipboard/0/data"
+
+            def imported():
+                return [entry.read_bytes() for entry in data.glob("*/rawdata.clipboard")]
+
+            try:
+                subprocess.run([CB, "info"], env=self.environment(directory), stdin=subprocess.DEVNULL, capture_output=True, timeout=10)
+                with compositor.condition:
+                    self.assertTrue(compositor.condition.wait_for(lambda: compositor.published, timeout=5))
+                compositor.set_clipboard({"text/plain": b"text"})
+                deadline = time.monotonic() + 5
+                while b"text" not in imported() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertEqual(imported(), [b"text"])
+            finally:
+                self.stop_children()
+                compositor.close()
 
     def exercise_import(self, protocol, mime, background=False):
         with tempfile.TemporaryDirectory(prefix="cb-data-control-") as directory:
