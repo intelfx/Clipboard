@@ -388,6 +388,7 @@ void setupGUIClipboardDaemon() {
 #endif
 
     path = Clipboard(std::string(constants.default_clipboard_name));
+    preferred_mime.clear();
 
     while (fs::exists(path)) {
         path.getLock();

@@ -92,7 +92,7 @@ struct WriteGuiContext {
 using GuiClipboardChangeCallback = std::function<bool(const ClipboardContent&)>;
 
 struct WatchGuiContext {
-    const std::string& requested_mime;
+    std::string requested_mime;
     const GuiClipboardChangeCallback& on_change;
 };
 

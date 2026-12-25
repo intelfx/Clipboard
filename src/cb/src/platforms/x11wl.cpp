@@ -126,7 +126,7 @@ ClipboardContent getGUIClipboardNoFocus(const std::string& requested_mime) {
 
 bool watchGUIClipboard(const GuiClipboardChangeCallback& onChange) {
     WatchGuiContext context {
-            .requested_mime = preferred_mime,
+            .requested_mime = {}, // --mime only applies to the command that happened to start the daemon
             .on_change = onChange,
     };
     return dynamicCall<watchClipboard_t>(objectWayland, symbolWatchWaylandClipboard, &context);
