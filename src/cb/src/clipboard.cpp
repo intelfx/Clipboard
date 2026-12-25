@@ -232,7 +232,8 @@ void Clipboard::trimHistoryEntries() {
     unsigned long maximumEntries = 0;
     for (const auto& setting : settings) {
         try {
-            std::string lastTwoChars(setting.end() - 2, setting.end());
+            if (setting.empty()) continue;
+            std::string lastTwoChars = setting.size() < 2 ? " " + setting : setting.substr(setting.size() - 2);
             std::transform(lastTwoChars.begin(), lastTwoChars.end(), lastTwoChars.begin(), ::tolower);
             if (lastTwoChars == "tb")
                 maximumBytes = std::stold(setting) * 1024.0 * 1024.0 * 1024.0 * 1024.0;
@@ -268,7 +269,7 @@ void Clipboard::trimHistoryEntries() {
     if (maximumBytes > 0) {
         size_t startingClipboardSize = totalDirectorySize(root);
 
-        while (startingClipboardSize > maximumBytes) {
+        while (!entryIndex.empty() && startingClipboardSize > maximumBytes) {
             auto oldestPath = entryPathFor(entryIndex.size() - 1);
             size_t oldestEntrySize = totalDirectorySize(oldestPath);
             fs::remove_all(oldestPath);
@@ -286,7 +287,7 @@ void Clipboard::trimHistoryEntries() {
             return std::chrono::system_clock::from_time_t(info.st_mtime);
         };
 
-        while (lastModified(entryPathFor(entryIndex.size() - 1)) < now - std::chrono::seconds(maximumSeconds)) {
+        while (!entryIndex.empty() && lastModified(entryPathFor(entryIndex.size() - 1)) < now - std::chrono::seconds(maximumSeconds)) {
             fs::remove_all(entryPathFor(entryIndex.size() - 1));
             entryIndex.pop_back();
         }
