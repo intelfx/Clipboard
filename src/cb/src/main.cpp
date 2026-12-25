@@ -15,6 +15,11 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 #include "clipboard.hpp"
 
+#if defined(UNIX_OR_UNIX_LIKE)
+#include <poll.h>
+#include <unistd.h>
+#endif
+
 int main(int argc, char* argv[]) {
     try {
         setupHandlers();
@@ -62,7 +67,13 @@ int main(int argc, char* argv[]) {
 
         checkForNoItems();
 
-        if (needsANewEntry()) path.makeNewEntry();
+        if (needsANewEntry()) {
+#if defined(UNIX_OR_UNIX_LIKE)
+            // in "cb paste | cb copy", let the first process find its entry before adding a new one
+            if (pollfd input {.fd = STDIN_FILENO, .events = POLLIN, .revents = 0}; io_type == IOType::Pipe) poll(&input, 1, -1);
+#endif
+            path.makeNewEntry();
+        }
 
         (clipboard_state.exchange(ClipboardState::Action), cv.notify_one());
 
