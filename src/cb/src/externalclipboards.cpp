@@ -131,8 +131,7 @@ void convertFromGUIClipboard(const ClipboardPaths& clipboard) {
     auto regexes = path.ignoreRegexes();
     auto paths = clipboard.paths();
     for (const auto& regex : regexes)
-        for (auto&& path : paths)
-            if (std::regex_match(path.filename().string(), regex)) paths.erase(std::find(paths.begin(), paths.end(), path));
+        std::erase_if(paths, [&](const auto& path) { return std::regex_match(path.filename().string(), regex); });
 
     // Only clear the temp directory if all files in the clipboard are outside the temp directory
     // This avoids the situation where we delete the very files we're trying to copy

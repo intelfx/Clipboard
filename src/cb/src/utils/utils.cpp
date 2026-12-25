@@ -168,20 +168,19 @@ void ignoreItemsPreemptively(std::vector<fs::path>& items) {
     if (path.holdsIgnoreRegexes()) {
         auto regexes = path.ignoreRegexes();
         for (const auto& regex : regexes)
-            for (const auto& item : items)
-                if (std::regex_match(item.string(), regex)) items.erase(std::find(items.begin(), items.end(), item));
+            std::erase_if(items, [&](const auto& item) { return std::regex_match(item.string(), regex); });
     }
     if (path.holdsIgnoreSecrets()) {
         auto secrets = path.ignoreSecrets();
         std::array<unsigned char, SHA512_DIGEST_LENGTH> hash;
         for (const auto& secret : secrets) {
-            for (const auto& item : items) {
+            std::erase_if(items, [&](const auto& item) {
                 SHA512(reinterpret_cast<const unsigned char*>(item.string().data()), item.string().size(), hash.data());
                 std::stringstream ss;
                 for (const auto& byte : hash)
                     ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(byte);
-                if (ss.str() == secret) items.erase(std::find(items.begin(), items.end(), item));
-            }
+                return ss.str() == secret;
+            });
         }
     }
 }
