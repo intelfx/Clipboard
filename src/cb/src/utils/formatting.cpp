@@ -192,7 +192,7 @@ TerminalSize thisTerminalSize() {
     temp = TerminalSize(w.ws_row, w.ws_col);
 #endif
     if (temp.rows >= 5 || temp.columns >= 5) return temp;
-    return TerminalSize(80, 24);
+    return TerminalSize(24, 80);
 }
 
 void makeTerminalRaw() {
