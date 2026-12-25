@@ -374,11 +374,12 @@ void setupGUIClipboardDaemon() {
 #if defined(__linux__) && !defined(__ANDROID__)
     if (waylandDataControl) {
         path = Clipboard(std::string(constants.default_clipboard_name));
-        auto success = watchGUIClipboard([](const ClipboardContent& content) {
+        auto success = watchGUIClipboard([](const ClipboardContent& content, const std::function<bool()>& isCurrent) {
             if (!fs::exists(path)) return false;
             if (content.type() == ClipboardContentType::Empty) return true;
             path.getLock();
             ArmedGuard unlock {[] { path.releaseLock(); }};
+            if (!isCurrent()) return true; // the content may be incomplete, or older than what another process has just added
             path = Clipboard(std::string(constants.default_clipboard_name));
             importGUIClipboard(content);
             return true;

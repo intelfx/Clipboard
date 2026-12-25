@@ -89,7 +89,11 @@ struct WriteGuiContext {
     const ClipboardContent& clipboard;
 };
 
-using GuiClipboardChangeCallback = std::function<bool(const ClipboardContent&)>;
+/**
+ * Called with the new content of the GUI clipboard. The second argument checks if this is still the current content.
+ * Returns false to stop watching.
+ */
+using GuiClipboardChangeCallback = std::function<bool(const ClipboardContent&, const std::function<bool()>&)>;
 
 struct WatchGuiContext {
     std::string requested_mime;

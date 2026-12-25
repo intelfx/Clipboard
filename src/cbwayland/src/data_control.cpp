@@ -323,7 +323,11 @@ void watchClipboard(const WatchGuiContext& context) {
             // Transfers dispatch events too, so retain the offer if a new selection replaces it.
             auto offer = state.selection;
             auto content = readOffer(connection, offer, context.requested_mime);
-            if (!context.on_change(content)) return;
+            auto isCurrent = [&] {
+                connection.display().roundtrip();
+                return !state.receivedSelection;
+            };
+            if (!context.on_change(content, isCurrent)) return;
         } else {
             connection.display().dispatch();
         }

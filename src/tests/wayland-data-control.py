@@ -437,12 +437,14 @@ class ClipboardDataControl(unittest.TestCase):
                     timeout=15,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-                wait_for(lambda: imported(b"first selection"), "Initial selection was not imported")
-                if replace_during_transfer:
+                if not replace_during_transfer:
+                    wait_for(lambda: imported(b"first selection"), "Initial selection was not imported")
+                else:
                     wait_for(
                         lambda: imported(b"replacement during transfer"),
                         "Selection arriving during a transfer was lost",
                     )
+                    self.assertFalse(imported(b"first selection"), "Outdated selection was imported")
                 self.assertEqual(len(compositor.devices), 1)
                 client, device = compositor.devices[0]
                 self.assertFalse(compositor.disconnections[client].is_set(), "Watcher closed its connection")
