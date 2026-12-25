@@ -381,7 +381,11 @@ void setupGUIClipboardDaemon() {
             ArmedGuard unlock {[] { path.releaseLock(); }};
             if (!isCurrent()) return true; // the content may be incomplete, or older than what another process has just added
             path = Clipboard(std::string(constants.default_clipboard_name));
-            importGUIClipboard(content);
+            try {
+                importGUIClipboard(content);
+            } catch (const std::exception& e) {
+                debugStream << "Error importing the GUI clipboard: " << e.what() << std::endl;
+            }
             return true;
         });
         _exit(success ? EXIT_SUCCESS : EXIT_FAILURE); // the exit handlers belong to the original process
@@ -394,7 +398,11 @@ void setupGUIClipboardDaemon() {
     while (fs::exists(path)) {
         path.getLock();
         path = Clipboard(std::string(constants.default_clipboard_name));
-        syncWithGUIClipboard(true);
+        try {
+            syncWithGUIClipboard(true);
+        } catch (const std::exception& e) {
+            debugStream << "Error importing the GUI clipboard: " << e.what() << std::endl;
+        }
         path.releaseLock();
 
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));
