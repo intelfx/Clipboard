@@ -15,6 +15,7 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 #include "clipboard.hpp"
 #include <charconv>
+#include <fstream>
 #include <memory>
 #include <openssl/sha.h>
 
@@ -169,28 +170,40 @@ bool Clipboard::isUnused() {
 }
 
 void Clipboard::getLock() {
-    if (isLocked()) {
+    auto readOwner = [&] {
         int pid = 0;
-        for (int attempt = 0; attempt < 10 && pid <= 0; attempt++) { // the owner may not have written its PID yet
-            if (attempt > 0) std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            auto contents = fileContents(metadata.lock);
-            if (!contents) break;
-            std::from_chars(contents->data(), contents->data() + contents->size(), pid);
+        if (auto contents = fileContents(metadata.lock)) std::from_chars(contents->data(), contents->data() + contents->size(), pid);
+        return pid;
+    };
+
+    for (int failures = 0; failures < 10;) {
+        if (std::ofstream lock(metadata.lock, std::ios::noreplace); lock << std::to_string(thisPID()) << std::flush) return;
+        if (!isLocked()) { // released in the meantime, or can't be created
+            failures++;
+            continue;
         }
+
+        int pid = readOwner();
+        for (int attempt = 0; attempt < 10 && pid <= 0 && isLocked(); attempt++) { // the owner may not have written its PID yet
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            pid = readOwner();
+        }
+        if (!isLocked()) continue;
+        bool abandoned = pid <= 0;
 #if defined(UNIX_OR_UNIX_LIKE)
         if (pid > 0 && getpgrp() == getpgid(pid)) return; // if we're in the same process group, we're probably in a self-referencing pipe like cb | cb
 #elif defined(_WIN32) || defined(_WIN64)
         if (GetCurrentProcessId() == pid) return;
 #endif
-        while (pid > 0) {
+        while (!abandoned && isLocked()) {
 #if defined(_WIN32) || defined(_WIN64)
-            if (WaitForSingleObject(OpenProcess(SYNCHRONIZE, FALSE, pid), 0) == WAIT_OBJECT_0) break;
+            abandoned = WaitForSingleObject(OpenProcess(SYNCHRONIZE, FALSE, pid), 0) == WAIT_OBJECT_0;
 #elif defined(UNIX_OR_UNIX_LIKE)
-            if (kill(pid, 0) == -1) break;
+            abandoned = kill(pid, 0) == -1;
 #endif
-            if (!isLocked()) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            if (!abandoned) std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
+        if (abandoned && isLocked() && readOwner() == pid) fs::remove(metadata.lock);
     }
     writeToFile(metadata.lock, std::to_string(thisPID()));
 }
